@@ -1,0 +1,69 @@
+{
+ "n_stars_planet_like": 2907,
+ "n_toi_at_search": 644,
+ "toi_dispositions_date": "2026-12-14",
+ "n_toi_listed_now": 641,
+ "toi_star_class": {
+  "planet_candidate": 295,
+  "confirmed_or_known_planet": 216,
+  "false_positive": 71,
+  "ambiguous_candidate": 59
+ },
+ "n_not_toi": 2263,
+ "n_eclipsing_binary": 636,
+ "n_toi_on_neighbour": 9,
+ "n_became_toi_2026": 7,
+ "n_confirmed_planet_hosts_without_toi": 13,
+ "not_toi_percentiles_16_50_84": {
+  "tmag": [
+   10.616363999999999,
+   11.48235,
+   11.891172
+  ],
+  "depth_ppm": [
+   3480.3236,
+   6323.2,
+   12329.788
+  ],
+  "duration_h": [
+   2.224904,
+   4.51578,
+   8.5853512
+  ],
+  "radius_rearth": [
+   7.7399256,
+   12.5018,
+   18.729799999999997
+  ]
+ },
+ "n_repeating_with_period": 936,
+ "repeating_period_d_percentiles_16_50_84": [
+  3.230192,
+  11.547,
+  168.67879999999974
+ ],
+ "n_vetted_bright": 142,
+ "vetted_verdicts": {
+  "candidate": 34,
+  "off-target": 69,
+  "no consistent period": 5,
+  "binary host": 18,
+  "ambiguous pixels": 16
+ },
+ "n_pass_on_record": {
+  "community_toi": 12,
+  "confirmed_planet": 3
+ },
+ "n_pass_unreported": 19,
+ "unreported_others": {
+  "n": 18,
+  "tmag_range": [
+   8.66329,
+   10.4178
+  ],
+  "radius_rearth_range": [
+   5.76163,
+   14.2503
+  ]
+ }
+}

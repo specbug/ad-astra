@@ -31,8 +31,10 @@ RHO_TIC, E_RHO = 1.61, 0.38  # solar units, from the TIC mass and radius (Sectio
 TEFF, E_T = 5182.0, 121.0
 J_MAG = 8.528  # 2MASS J of TIC 402710280, from TIC v8.2
 RMS_EPOCHS = (57, 58, 59)
+# the version of the Zenodo data record that the manuscript cites (its own DOI, as the AAS data editor asks)
+DATA_VERSION, DATA_DOI = "4.0", "10.5281/zenodo.23553448"
 PRODUCT = {"tspoc": "TESS-SPOC", "qlp": "QLP", "ffi": "This work"}
-CADENCE = {39: 600, 93: 200, 100: 200, 102: 200}
+CADENCE = {39: 600, 93: 200, 100: 200, 102: 200}   # seconds; stated in the note of Table 2
 
 
 def longest_transit_h(rho_sun, period_d, k, q=None):
@@ -48,6 +50,25 @@ def longest_transit_h(rho_sun, period_d, k, q=None):
     nu = 2 * np.arctan2(math.sqrt(1 + e) * np.sin(ecc / 2), math.sqrt(1 - e) * np.cos(ecc / 2))
     x = np.abs(r * np.sin(nu - math.pi))                 # sky-projected distance from the star's centre, apastron at 0
     return float(np.sum(x < 1 + k) * (mean_anom[1] - mean_anom[0]) * period_d * 24 / (2 * math.pi))
+
+
+def utc_date(bjd_tdb):
+    """Calendar date (UTC) of a mid-transit time given as BJD_TDB, e.g. '2021 Jun 19'. The light-travel time to the
+    barycentre (at most 8.3 min) is not removed, so the time must not lie within 15 min of midnight."""
+    from astropy.time import Time
+    t = Time(bjd_tdb, format="jd", scale="tdb").utc.datetime
+    assert 15 < t.hour * 60 + t.minute < 1425, "mid-transit too close to midnight for a date without the light-travel time"
+    return f"{t.year} {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.month - 1]} {t.day}"
+
+
+def linear_chi2(epochs, times_d, errs_min, floor_min=0.0):
+    """chi-square of a weighted straight-line fit to the mid-times, with floor_min added in quadrature to every
+    uncertainty."""
+    e, t = np.asarray(epochs, float), np.asarray(times_d, float) * 1440
+    w = 1 / (np.asarray(errs_min, float) ** 2 + floor_min ** 2)
+    a = np.vstack([np.ones_like(e), e]).T
+    coef = np.linalg.solve(a.T @ (a * w[:, None]), a.T @ (w * t))
+    return float(np.sum(w * (t - a @ coef) ** 2))
 
 
 def pm(v, digits, sym_tol=0.15):
@@ -84,9 +105,9 @@ def main():
     rows = []
     for t in sorted(f["times"], key=lambda x: x["sector"]):
         sct = t["sector"]
-        rows.append(f"{sct} & {PRODUCT[t['product']]} & {CADENCE[sct]} & {sig[sct]:.0f} & {t['beta']:.2f} & {t['epoch']} & "
-                    f"${t['tc'] + 2457000:.4f} \\pm {t['err_min'] / 1440:.4f}$ & ${t['o_c_min']:+.1f}$ & "
-                    f"${t['depth_ppm']:.0f} \\pm {t['depth_err_ppm']:.0f}$ \\\\")
+        rows.append(f"{sct} & {utc_date(t['tc'] + 2457000)} & {PRODUCT[t['product']]} & {sig[sct]:.0f} & "
+                    f"{t['beta']:.2f} & {t['epoch']} & ${t['tc'] + 2457000:.4f} \\pm {t['err_min'] / 1440:.4f}$ & "
+                    f"${t['o_c_min']:+.1f} \\pm {t['err_min']:.1f}$ & ${t['depth_ppm']:.0f} \\pm {t['depth_err_ppm']:.0f}$ \\\\")
     preds = []
     nxt = {x["epoch"]: x for x in ex["all_next"]}
     notes = {57: "\\tess\\ Sector~114", 58: "daytime at La Silla", 59: "full transit at night at La Silla"}
@@ -279,6 +300,67 @@ def main():
                          f"\\citet{{Giacalone2021}} consider nearby false positives excluded.")
     else:
         rep["SS_FPP"] = ""
+    # significance of the timing residuals from their formal uncertainties (reviewer comments 4 and 5)
+    ep_ = [t["epoch"] for t in f["times"]]
+    tc_ = [t["tc"] for t in f["times"]]
+    chi0 = linear_chi2(ep_, tc_, errs)
+    assert abs(chi0 - f["ephemeris_chi2"][0]) < 0.01 * chi0, "the straight-line fit here differs from fit_new.py"
+    rep["OC_ERR_FACTOR"] = f"{math.sqrt(chi0 / 2):.0f}"
+    rep["OC_SYS_FLOOR"] = f"{brentq(lambda x: linear_chi2(ep_, tc_, errs, x) - 2, 1, 200):.0f}"
+    n_long = by[93]["epoch"] - by[39]["epoch"]
+    p_long = (by[93]["tc"] - by[39]["tc"]) / n_long                    # mean period of the first two transits
+    e_long = math.hypot(by[39]["err_min"], by[93]["err_min"]) / n_long  # minutes
+    exc = ((s102 - s100) - p_long) * 1440
+    e_exc = math.sqrt(by[100]["err_min"] ** 2 + by[102]["err_min"] ** 2 + e_long ** 2)
+    assert by[102]["epoch"] - by[100]["epoch"] == 1
+    assert 8 < rms / math.sqrt(np.mean(np.square(errs))) < 12, "the abstract says 'about ten times their formal uncertainties'"
+    # the largest timing difference found by the tests of Section 5.3: baselines and windows (2.3 min, quoted there),
+    # the QLP flux series of Sector 93 (1.9 min), and our reduction against QLP's in Sectors 100 and 102
+    shift = max(2.3, abs(q100["minus_published_min"]), abs(q102["minus_published_min"]))
+    assert shift == abs(q102["minus_published_min"]), "the text attributes the largest difference to the QLP comparison"
+    rep["OC_MAX_SHIFT"] = f"{shift:.1f}"
+    rep["OC_NLONG"] = f"{n_long}"
+    rep["OC_PLONG_ERR"] = f"{e_long:.2f}"
+    rep["OC_INT_EXCESS"] = f"{exc:.1f} \\pm {e_exc:.1f}"
+    rep["OC_INT_SIG"] = f"{exc / e_exc:.1f}"
+    # semi-amplitude of the Rossiter-McLaughlin anomaly per km/s of v sin i: (2/3) (Rp/R*)^2 sqrt(1 - b^2), Triaud (2018)
+    rm = 2 / 3 * k[0] ** 2 * math.sqrt(1 - f["b"][0] ** 2) * 1000
+    rep["RM_PER_KMS"] = f"{rm:.1f}"
+    rep["RM_RANGE"] = f"{rm:.1f}--{2 * rm:.1f}"
+    prot = 2 * math.pi * 695700 * R_STAR / 86400   # rotation period in days for an equatorial velocity of 1 km/s
+    rep["RM_PROT"] = f"{prot:.0f} and {prot / 2:.0f}"
+    rep["ARS_SHORT"] = f"{f['a_rs'][0]:.0f}"
+    rep["DATA_VERSION"], rep["DATA_DOI"] = DATA_VERSION, DATA_DOI
+    # the search that selected the star (search_summary.py; reviewer comment 3)
+    sr = json.load(open(RESULTS / "candidates" / "search_summary.json"))
+    assert len(json.load(open(RESULTS / "candidates" / "deep_vet.json"))) == sr["n_vetted_bright"] == 142
+    cls_ = sr["toi_star_class"]
+    q = sr["not_toi_percentiles_16_50_84"]
+    vv = sr["vetted_verdicts"]
+    y, m, d = (int(x) for x in sr["toi_dispositions_date"].split("-"))
+    rep.update({
+        "SRCH_N": f"{sr['n_stars_planet_like']}", "SRCH_TOI": f"{sr['n_toi_at_search']}",
+        "SRCH_TOI_PCT": f"{100 * sr['n_toi_at_search'] / sr['n_stars_planet_like']:.0f}",
+        "SRCH_TOI_LISTED": f"{sr['n_toi_listed_now']}",
+        "SRCH_TOI_DATE": f"{y} {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]}~{d}",
+        "SRCH_TOI_CP": f"{cls_['confirmed_or_known_planet']}", "SRCH_TOI_PC": f"{cls_['planet_candidate']}",
+        "SRCH_TOI_APC": f"{cls_['ambiguous_candidate']}", "SRCH_TOI_FP": f"{cls_['false_positive']}",
+        "SRCH_NOT_TOI": f"{sr['n_not_toi']}", "SRCH_EB": f"{sr['n_eclipsing_binary']}",
+        "SRCH_NEIGH": words_[sr["n_toi_on_neighbour"]], "SRCH_NEW_TOI": words_[sr["n_became_toi_2026"]],
+        "SRCH_CONF": f"{sr['n_confirmed_planet_hosts_without_toi']}",
+        "SRCH_TMAG": f"{q['tmag'][1]:.1f}", "SRCH_DEPTH": f"{q['depth_ppm'][1] / 1e4:.1f}",
+        "SRCH_DUR": f"{q['duration_h'][1]:.1f}", "SRCH_RP": f"{q['radius_rearth'][1]:.0f}",
+        "SRCH_RP_RANGE": f"{q['radius_rearth'][0]:.0f}--{q['radius_rearth'][2]:.0f}",
+        "SRCH_NREP": f"{sr['n_repeating_with_period']}",
+        "SRCH_PREP": f"{sr['repeating_period_d_percentiles_16_50_84'][1]:.0f}",
+        "SRCH_VET": f"{sr['n_vetted_bright']}", "SRCH_OFF": f"{vv['off-target']}", "SRCH_AMBIG": f"{vv['ambiguous pixels']}",
+        "SRCH_BIN": f"{vv['binary host']}", "SRCH_NOPER": words_[vv["no consistent period"]],
+        "SRCH_PASS": f"{vv['candidate']}", "SRCH_CTOI": f"{sr['n_pass_on_record']['community_toi']}",
+        "SRCH_PASS_CONF": words_[sr["n_pass_on_record"]["confirmed_planet"]],
+        "SRCH_NEWCAND": f"{sr['n_pass_unreported']}", "SRCH_OTHERS": f"{sr['unreported_others']['n']}",
+        "SRCH_OTHERS_RP": f"{sr['unreported_others']['radius_rearth_range'][0]:.0f}--{sr['unreported_others']['radius_rearth_range'][1]:.0f}",
+        "SRCH_OTHERS_T": f"{sr['unreported_others']['tmag_range'][0]:.1f}$--${sr['unreported_others']['tmag_range'][1]:.1f}",
+    })
     tex = open(TPL).read()
     for key, val in rep.items():
         tex = tex.replace(f"@@{key}@@", val)

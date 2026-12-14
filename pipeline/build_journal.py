@@ -9,10 +9,13 @@
 Each package is compiled from an empty directory with pdflatex alone, as the AAS portal and arXiv do.
 
   python build_journal.py
+  python build_journal.py --revision 1   only the journal files of a revision, in release/journal/revision1/, with
+                                         the changes in bold (the \\rev macro of the manuscript); arXiv files untouched
 """
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
@@ -61,6 +64,20 @@ def main():
     assert tex.startswith("\\documentclass[twocolumn,linenumbers]{aastex701}")
     jdir, adir = ROOT / "release" / "journal", ROOT / "release" / "arxiv"
     adir.mkdir(exist_ok=True)
+    if "--revision" in sys.argv:
+        n = int(sys.argv[sys.argv.index("--revision") + 1])
+        assert "\\newcommand{\\rev}[1]{\\textbf{#1}}" in tex, "the revision build marks changes in bold"
+        rdir = jdir / f"revision{n}"
+        rdir.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            stage(d, tex)
+            with zipfile.ZipFile(rdir / f"tic402710280_AJ_R{n}_source.zip", "w", zipfile.ZIP_DEFLATED) as z:
+                for f in FILES + [f.name for f in FIGS]:
+                    z.write(d / f, f)
+            shutil.copy(compile_in(d), rdir / f"tic402710280_AJ_R{n}.pdf")
+        print(f"revision {n}: AJ source and PDF written to {rdir}")
+        return
     with tempfile.TemporaryDirectory() as t:
         d = Path(t)
         stage(d, tex)
