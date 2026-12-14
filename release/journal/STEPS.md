@@ -49,3 +49,28 @@ folder as version 3 of the Zenodo preprint record. Steps in `ARXIV.md`.
 - Still to record here: the DOI of version 3 of the Zenodo preprint record (concept doi:10.5281/zenodo.23390316).
 - Leave arXiv and Zenodo unchanged until acceptance; then update both to the accepted text, add the journal reference
   on arXiv, and submit the community TOI at ExoFOP.
+
+## 6. Revision requested (minor): report of 2026 December 9
+
+The reviewer recommends publication after minor changes. The file lapses six months after the report, on
+2027 June 9. The response goes in the plain-text field of the resubmission form, each comment followed by its
+reply, and changed text in the manuscript is set in bold. The report itself is confidential correspondence and is
+not kept in this repository.
+
+Reviewer (paraphrased):
+
+1. Say which two transits the introduction means where it mentions "two transits".
+2. In the photometry section, give the number of transits extracted for the analysis.
+3. Describe the other events of the search: how many were already TOIs or known planets, and their typical
+   periods, sizes and magnitudes.
+4. Table 2: add calendar dates and uncertainties on the O−C values.
+5. Use those uncertainties to discuss the significance of the timing variations.
+6. Add a short note on the prospects for a Rossiter–McLaughlin measurement of the obliquity.
+
+Data editor (paraphrased):
+
+1. Cite the specific version of the data record (version 4, doi:10.5281/zenodo.23553448). For the pre-registration
+   record: make README.md the default preview, change the resource type from "Other" to "Dataset", and give its DOI
+   next to the citation in the manuscript.
+2. Turn the MAST DOIs of the data-availability statement into reference entries.
+3. Cite all three Astropy papers.
