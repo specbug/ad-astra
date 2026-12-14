@@ -1,0 +1,14 @@
+{
+ "source_id": "5828441289812582400",
+ "catalogue": "Gaia DR3, gaia_source",
+ "queried": "2026-12-14",
+ "services": ["IRSA TAP (irsa.ipac.caltech.edu, table gaia_dr3_source)", "NOIRLab Astro Data Lab TAP (datalab.noirlab.edu, table gaia_dr3.gaia_source)"],
+ "note": "The ESA Gaia Archive was unavailable on this date; the two mirrors return the same row.",
+ "vbroad_kms": null,
+ "vbroad_error_kms": null,
+ "vbroad_nb_transits": null,
+ "radial_velocity_kms": 0.630877,
+ "radial_velocity_error_kms": 0.170799,
+ "rv_nb_transits": 26,
+ "grvs_mag": 8.97037
+}

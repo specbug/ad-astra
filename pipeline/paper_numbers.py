@@ -338,6 +338,8 @@ def main():
     rep["OC_INT_SIG_FLOOR"] = f"{exc_f / e_exc_f:.1f}"
     rep["OC_CHI2_FLOOR"] = f"{linear_chi2(ep_, tc_, errs, shift):.0f}"
     # semi-amplitude of the Rossiter-McLaughlin anomaly per km/s of v sin i: (2/3) (Rp/R*)^2 sqrt(1 - b^2), Triaud (2018)
+    assert json.load(open(RESULTS / "candidates" / "gaia_vbroad_402710280.json"))["vbroad_kms"] is None, \
+        "the Discussion says Gaia DR3 lists no line broadening for the star"
     rm = 2 / 3 * k[0] ** 2 * math.sqrt(1 - f["b"][0] ** 2) * 1000
     rep["RM_PER_KMS"] = f"{rm:.1f}"
     rep["RM_RANGE"] = f"{rm:.1f}--{2 * rm:.1f}"

@@ -83,8 +83,8 @@ report and is kept outside this repository. Open before resubmission:
   revised manuscript) and cite its DOI: set `DATA_VERSION` and `DATA_DOI` in `pipeline/paper_numbers.py`. With version 4
   the Data Availability section keeps "is not part of the record" for the search.
 - Decide whether to make the data editor's two changes to the pre-registration record now or after the 2027 transits.
-- Check Gaia DR3 `vbroad` for source 5828441289812582400; the Gaia archive was unavailable on December 14. The
-  Rossiter–McLaughlin paragraph says "We have no measurement of that velocity".
+- Done: Gaia DR3 lists no `vbroad` for source 5828441289812582400 (IRSA and NOIRLab mirrors, December 14; the ESA
+  archive was unavailable). Recorded in `results/candidates/gaia_vbroad_402710280.json` and stated in the Discussion.
 - Add the line numbers of the final build to the response, then rebuild with
   `python pipeline/search_summary.py && python pipeline/paper_numbers.py && python pipeline/build_journal.py --revision 1`
   (bibtex must be rerun when `paper/refs.bib` changes).
