@@ -107,6 +107,13 @@
   \dodoi{10.1051/0004-6361/202243688}
 
 % type= article
+\bibitem[{S. {Dalal} {et~al.}(2019){Dalal}, {H{\'e}brard}, {Lecavelier des
+  {\'E}tangs}, {et~al.}}]{Dalal2019}
+{Dalal}, S., {H{\'e}brard}, G., {Lecavelier des {\'E}tangs}, A., {et~al.} 2019,
+  \bibinfo{title}{{Nearly polar orbit of the sub-Neptune HD 3167 c},} A\&A,
+  631, A28, \dodoi{10.1051/0004-6361/201935944}
+
+% type= article
 \bibitem[{D. {Foreman-Mackey} {et~al.}(2013){Foreman-Mackey}, {Hogg}, {Lang},
   \& {Goodman}}]{ForemanMackey2013}
 {Foreman-Mackey}, D., {Hogg}, D.~W., {Lang}, D., \& {Goodman}, J. 2013,
@@ -183,6 +190,11 @@
   within 50 pc Identified by TESS that are Ideal Candidates for Further Follow
   Up},} AJ, 162, 54, \dodoi{10.3847/1538-3881/ac06cd}
 
+% type= misc
+\bibitem[{C.~X. {Huang}(2020){Huang}}]{QLPdata}
+{Huang}, C.~X. 2020, {TESS Lightcurves From The MIT Quick-Look Pipeline
+  (``QLP'')}, STScI/MAST \dodoi{10.17909/t9-r086-e880}
+
 % type= article
 \bibitem[{C.~X. {Huang} {et~al.}(2020{\natexlab{a}}){Huang}, {Vanderburg},
   {P{\'a}l}, {et~al.}}]{Huang2020a}
@@ -198,11 +210,6 @@
   \bibinfo{title}{{Photometry of 10 Million Stars from the First Two Years of
   TESS Full Frame Images: Part II},} Research Notes of the AAS, 4, 206,
   \dodoi{10.3847/2515-5172/abca2d}
-
-% type= misc
-\bibitem[{C.~X. {Huang} {et~al.}(2020{\natexlab{c}}){Huang} {et~al.}}]{QLPdata}
-{Huang}, C.~X., {et~al.} 2020{\natexlab{c}}, {TESS Lightcurves From The MIT
-  Quick-Look Pipeline (``QLP'')}, STScI/MAST \dodoi{10.17909/t9-r086-e880}
 
 % type= article
 \bibitem[{J.~D. {Hunter}(2007){Hunter}}]{Hunter2007}

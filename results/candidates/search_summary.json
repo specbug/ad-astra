@@ -1,20 +1,23 @@
 {
  "n_stars_planet_like": 2907,
- "n_toi_at_search": 644,
+ "n_in_toi_list_of_search": 644,
+ "n_toi_hosts_in_list": 641,
+ "n_near_a_toi": 3,
+ "near_a_toi_max_sep_arcsec": 7.2,
  "toi_dispositions_date": "2026-12-14",
- "n_toi_listed_now": 641,
- "toi_star_class": {
+ "toi_host_class": {
   "planet_candidate": 295,
   "confirmed_or_known_planet": 216,
-  "false_positive": 71,
+  "false_positive_or_alarm": 71,
   "ambiguous_candidate": 59
  },
- "n_not_toi": 2263,
- "n_eclipsing_binary": 636,
+ "n_not_in_list": 2263,
+ "n_toi_hosts_now_among_them": 9,
+ "n_probable_eclipsing_binary": 636,
  "n_toi_on_neighbour": 9,
- "n_became_toi_2026": 7,
- "n_confirmed_planet_hosts_without_toi": 13,
- "not_toi_percentiles_16_50_84": {
+ "n_confirmed_transiting_recovered": 9,
+ "n_confirmed_removed_by_deeper_dip_cut": 1,
+ "not_in_list_percentiles_16_50_84": {
   "tmag": [
    10.616363999999999,
    11.48235,
@@ -36,27 +39,34 @@
    18.729799999999997
   ]
  },
- "n_repeating_with_period": 936,
- "repeating_period_d_percentiles_16_50_84": [
-  3.230192,
-  11.547,
-  168.67879999999974
+ "n_three_or_more_events_on_one_ephemeris": 761,
+ "their_period_d_percentiles_16_50_84": [
+  2.7116700000000002,
+  8.75783,
+  21.10836
  ],
+ "n_bright_after_cuts": 144,
  "n_vetted_bright": 142,
+ "bright_not_vetted": [
+  128703021,
+  266680498
+ ],
  "vetted_verdicts": {
-  "candidate": 34,
+  "candidate": 33,
   "off-target": 69,
   "no consistent period": 5,
   "binary host": 18,
-  "ambiguous pixels": 16
+  "ambiguous pixels": 17
  },
+ "n_centroid_unresolved": 5,
+ "n_centroid_offset_no_source": 12,
  "n_pass_on_record": {
   "community_toi": 12,
   "confirmed_planet": 3
  },
- "n_pass_unreported": 19,
- "unreported_others": {
-  "n": 18,
+ "n_pass_unreported": 18,
+ "pass_unreported": {
+  "n_no_usable_centroid": 5,
   "tmag_range": [
    8.66329,
    10.4178
@@ -65,5 +75,15 @@
    5.76163,
    14.2503
   ]
- }
+ },
+ "target_radius_rearth_in_search": 4.16687,
+ "confirmed_hosts_vetted": {
+  "65910228": "candidate",
+  "137966491": "candidate",
+  "318707987": "ambiguous pixels",
+  "221567884": "no consistent period",
+  "70803960": "candidate"
+ },
+ "n_unreported_searched_for_more_transits": 27,
+ "n_of_them_with_own_photometry_s99_108": 8
 }

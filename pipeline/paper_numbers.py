@@ -52,13 +52,17 @@ def longest_transit_h(rho_sun, period_d, k, q=None):
     return float(np.sum(x < 1 + k) * (mean_anom[1] - mean_anom[0]) * period_d * 24 / (2 * math.pi))
 
 
+MONTHS_ABBR = ["Jan.", "Feb.", "Mar.", "Apr.", "May", "June", "July", "Aug.", "Sep.", "Oct.", "Nov.", "Dec."]
+MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+
 def utc_date(bjd_tdb):
-    """Calendar date (UTC) of a mid-transit time given as BJD_TDB, e.g. '2021 Jun 19'. The light-travel time to the
+    """Calendar date (UTC) of a mid-transit time given as BJD_TDB, e.g. '2021 June 19', in the style of Table 4. The light-travel time to the
     barycentre (at most 8.3 min) is not removed, so the time must not lie within 15 min of midnight."""
     from astropy.time import Time
     t = Time(bjd_tdb, format="jd", scale="tdb").utc.datetime
     assert 15 < t.hour * 60 + t.minute < 1425, "mid-transit too close to midnight for a date without the light-travel time"
-    return f"{t.year} {['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.month - 1]} {t.day}"
+    return f"{t.year} {MONTHS_ABBR[t.month - 1]} {t.day}"
 
 
 def linear_chi2(epochs, times_d, errs_min, floor_min=0.0):
@@ -105,9 +109,9 @@ def main():
     rows = []
     for t in sorted(f["times"], key=lambda x: x["sector"]):
         sct = t["sector"]
-        rows.append(f"{sct} & {utc_date(t['tc'] + 2457000)} & {PRODUCT[t['product']]} & {sig[sct]:.0f} & "
+        rows.append(f"{sct} & \\rev{{{utc_date(t['tc'] + 2457000)}}} & {PRODUCT[t['product']]} & {sig[sct]:.0f} & "
                     f"{t['beta']:.2f} & {t['epoch']} & ${t['tc'] + 2457000:.4f} \\pm {t['err_min'] / 1440:.4f}$ & "
-                    f"${t['o_c_min']:+.1f} \\pm {t['err_min']:.1f}$ & ${t['depth_ppm']:.0f} \\pm {t['depth_err_ppm']:.0f}$ \\\\")
+                    f"${t['o_c_min']:+.1f}$\\rev{{$\\,\\pm\\,{t['err_min']:.1f}$}} & ${t['depth_ppm']:.0f} \\pm {t['depth_err_ppm']:.0f}$ \\\\")
     preds = []
     nxt = {x["epoch"]: x for x in ex["all_next"]}
     notes = {57: "\\tess\\ Sector~114", 58: "daytime at La Silla", 59: "full transit at night at La Silla"}
@@ -300,29 +304,39 @@ def main():
                          f"\\citet{{Giacalone2021}} consider nearby false positives excluded.")
     else:
         rep["SS_FPP"] = ""
-    # significance of the timing residuals from their formal uncertainties (reviewer comments 4 and 5)
+    # significance of the timing residuals from their uncertainties (reviewer comments 4 and 5)
+    from scipy.stats import chi2 as chi2_dist
     ep_ = [t["epoch"] for t in f["times"]]
     tc_ = [t["tc"] for t in f["times"]]
     chi0 = linear_chi2(ep_, tc_, errs)
     assert abs(chi0 - f["ephemeris_chi2"][0]) < 0.01 * chi0, "the straight-line fit here differs from fit_new.py"
-    rep["OC_ERR_FACTOR"] = f"{math.sqrt(chi0 / 2):.0f}"
-    rep["OC_SYS_FLOOR"] = f"{brentq(lambda x: linear_chi2(ep_, tc_, errs, x) - 2, 1, 200):.0f}"
-    n_long = by[93]["epoch"] - by[39]["epoch"]
-    p_long = (by[93]["tc"] - by[39]["tc"]) / n_long                    # mean period of the first two transits
-    e_long = math.hypot(by[39]["err_min"], by[93]["err_min"]) / n_long  # minutes
-    exc = ((s102 - s100) - p_long) * 1440
-    e_exc = math.sqrt(by[100]["err_min"] ** 2 + by[102]["err_min"] ** 2 + e_long ** 2)
-    assert by[102]["epoch"] - by[100]["epoch"] == 1
     assert 8 < rms / math.sqrt(np.mean(np.square(errs))) < 12, "the abstract says 'about ten times their formal uncertainties'"
+    # additional error on every mid-time at which a straight line is acceptable at the 95% level (2 degrees of freedom)
+    rep["OC_FLOOR95"] = f"{brentq(lambda x: linear_chi2(ep_, tc_, errs, x) - chi2_dist.ppf(0.95, 2), 1, 200):.0f}"
     # the largest timing difference found by the tests of Section 5.3: baselines and windows (2.3 min, quoted there),
     # the QLP flux series of Sector 93 (1.9 min), and our reduction against QLP's in Sectors 100 and 102
     shift = max(2.3, abs(q100["minus_published_min"]), abs(q102["minus_published_min"]))
-    assert shift == abs(q102["minus_published_min"]), "the text attributes the largest difference to the QLP comparison"
+    assert shift == max(abs(q100["minus_published_min"]), abs(q102["minus_published_min"])), "the text attributes it to the two reductions"
     rep["OC_MAX_SHIFT"] = f"{shift:.1f}"
+    n_long = by[93]["epoch"] - by[39]["epoch"]
+    assert by[102]["epoch"] - by[100]["epoch"] == 1
+
+    def interval_excess(floor):
+        """Excess of the Sector 100-102 interval over the mean period of the first two transits, and its uncertainty
+        (minutes), with floor added in quadrature to the uncertainty of every mid-time."""
+        e = {k_: math.hypot(by[k_]["err_min"], floor) for k_ in (39, 93, 100, 102)}
+        p_long = (by[93]["tc"] - by[39]["tc"]) / n_long
+        e_long = math.hypot(e[39], e[93]) / n_long
+        return ((s102 - s100) - p_long) * 1440, math.sqrt(e[100] ** 2 + e[102] ** 2 + e_long ** 2), e_long
+
+    exc, e_exc, e_long = interval_excess(0.0)
     rep["OC_NLONG"] = f"{n_long}"
     rep["OC_PLONG_ERR"] = f"{e_long:.2f}"
     rep["OC_INT_EXCESS"] = f"{exc:.1f} \\pm {e_exc:.1f}"
     rep["OC_INT_SIG"] = f"{exc / e_exc:.1f}"
+    exc_f, e_exc_f, _ = interval_excess(shift)
+    rep["OC_INT_SIG_FLOOR"] = f"{exc_f / e_exc_f:.1f}"
+    rep["OC_CHI2_FLOOR"] = f"{linear_chi2(ep_, tc_, errs, shift):.0f}"
     # semi-amplitude of the Rossiter-McLaughlin anomaly per km/s of v sin i: (2/3) (Rp/R*)^2 sqrt(1 - b^2), Triaud (2018)
     rm = 2 / 3 * k[0] ** 2 * math.sqrt(1 - f["b"][0] ** 2) * 1000
     rep["RM_PER_KMS"] = f"{rm:.1f}"
@@ -333,34 +347,51 @@ def main():
     rep["DATA_VERSION"], rep["DATA_DOI"] = DATA_VERSION, DATA_DOI
     # the search that selected the star (search_summary.py; reviewer comment 3)
     sr = json.load(open(RESULTS / "candidates" / "search_summary.json"))
-    assert len(json.load(open(RESULTS / "candidates" / "deep_vet.json"))) == sr["n_vetted_bright"] == 142
-    cls_ = sr["toi_star_class"]
-    q = sr["not_toi_percentiles_16_50_84"]
+    cls_ = sr["toi_host_class"]
+    q = sr["not_in_list_percentiles_16_50_84"]
     vv = sr["vetted_verdicts"]
+    pu = sr["pass_unreported"]
     y, m, d = (int(x) for x in sr["toi_dispositions_date"].split("-"))
+    assert sr["n_stars_planet_like"] - sr["n_toi_hosts_in_list"] - sr["n_near_a_toi"] == sr["n_not_in_list"]
+    assert sum(cls_.values()) == sr["n_toi_hosts_in_list"]
+    assert sr["n_confirmed_removed_by_deeper_dip_cut"] == 1, "the text says 'one more confirmed planet'"
+    assert vv["ambiguous pixels"] == sr["n_centroid_unresolved"] + sr["n_centroid_offset_no_source"]
+    cv_ = sr["confirmed_hosts_vetted"]
+    assert sorted(v_ for v_ in cv_.values() if v_ != "candidate") == ["ambiguous pixels", "no consistent period"], \
+        "the text says two more hosts of confirmed planets fail, one on a centroid offset and one on its period"
+    assert sum(v_ == "candidate" for v_ in cv_.values()) == sr["n_pass_on_record"]["confirmed_planet"]
+    words_.update({12: "twelve"})
     rep.update({
-        "SRCH_N": f"{sr['n_stars_planet_like']}", "SRCH_TOI": f"{sr['n_toi_at_search']}",
-        "SRCH_TOI_PCT": f"{100 * sr['n_toi_at_search'] / sr['n_stars_planet_like']:.0f}",
-        "SRCH_TOI_LISTED": f"{sr['n_toi_listed_now']}",
-        "SRCH_TOI_DATE": f"{y} {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1]}~{d}",
+        "SRCH_N": f"{sr['n_stars_planet_like']}", "SRCH_TOI": f"{sr['n_toi_hosts_in_list']}",
+        "SRCH_TOI_PCT": f"{100 * sr['n_toi_hosts_in_list'] / sr['n_stars_planet_like']:.0f}",
+        "SRCH_NEAR": words_[sr["n_near_a_toi"]], "SRCH_NEAR_SEP": f"{math.ceil(sr['near_a_toi_max_sep_arcsec'])}",
+        "SRCH_TOI_DATE": f"{y} {MONTHS[m - 1]}~{d}", "SRCH_TOI_DATE_SHORT": f"{MONTHS[m - 1]}~{d}",
         "SRCH_TOI_CP": f"{cls_['confirmed_or_known_planet']}", "SRCH_TOI_PC": f"{cls_['planet_candidate']}",
-        "SRCH_TOI_APC": f"{cls_['ambiguous_candidate']}", "SRCH_TOI_FP": f"{cls_['false_positive']}",
-        "SRCH_NOT_TOI": f"{sr['n_not_toi']}", "SRCH_EB": f"{sr['n_eclipsing_binary']}",
-        "SRCH_NEIGH": words_[sr["n_toi_on_neighbour"]], "SRCH_NEW_TOI": words_[sr["n_became_toi_2026"]],
-        "SRCH_CONF": f"{sr['n_confirmed_planet_hosts_without_toi']}",
+        "SRCH_TOI_APC": f"{cls_['ambiguous_candidate']}", "SRCH_TOI_FP": f"{cls_['false_positive_or_alarm']}",
+        "SRCH_NOT_TOI": f"{sr['n_not_in_list']}", "SRCH_EB": f"{sr['n_probable_eclipsing_binary']}",
+        "SRCH_NEIGH": words_[sr["n_toi_on_neighbour"]], "SRCH_TOI_NOW": words_[sr["n_toi_hosts_now_among_them"]],
+        "SRCH_REC_CAP": words_[sr["n_confirmed_transiting_recovered"]].capitalize(),
         "SRCH_TMAG": f"{q['tmag'][1]:.1f}", "SRCH_DEPTH": f"{q['depth_ppm'][1] / 1e4:.1f}",
         "SRCH_DUR": f"{q['duration_h'][1]:.1f}", "SRCH_RP": f"{q['radius_rearth'][1]:.0f}",
         "SRCH_RP_RANGE": f"{q['radius_rearth'][0]:.0f}--{q['radius_rearth'][2]:.0f}",
-        "SRCH_NREP": f"{sr['n_repeating_with_period']}",
-        "SRCH_PREP": f"{sr['repeating_period_d_percentiles_16_50_84'][1]:.0f}",
-        "SRCH_VET": f"{sr['n_vetted_bright']}", "SRCH_OFF": f"{vv['off-target']}", "SRCH_AMBIG": f"{vv['ambiguous pixels']}",
+        "SRCH_NMULTI": f"{sr['n_three_or_more_events_on_one_ephemeris']}",
+        "SRCH_PMULTI": f"{sr['their_period_d_percentiles_16_50_84'][1]:.0f}",
+        "SRCH_BRIGHT": f"{sr['n_bright_after_cuts']}", "SRCH_VET": f"{sr['n_vetted_bright']}",
+        "SRCH_OFF": f"{vv['off-target']}", "SRCH_AMBIG": f"{vv['ambiguous pixels']}",
+        "SRCH_OFFSET": f"{sr['n_centroid_offset_no_source']}", "SRCH_UNRES": words_[sr["n_centroid_unresolved"]],
         "SRCH_BIN": f"{vv['binary host']}", "SRCH_NOPER": words_[vv["no consistent period"]],
         "SRCH_PASS": f"{vv['candidate']}", "SRCH_CTOI": f"{sr['n_pass_on_record']['community_toi']}",
         "SRCH_PASS_CONF": words_[sr["n_pass_on_record"]["confirmed_planet"]],
-        "SRCH_NEWCAND": f"{sr['n_pass_unreported']}", "SRCH_OTHERS": f"{sr['unreported_others']['n']}",
-        "SRCH_OTHERS_RP": f"{sr['unreported_others']['radius_rearth_range'][0]:.0f}--{sr['unreported_others']['radius_rearth_range'][1]:.0f}",
-        "SRCH_OTHERS_T": f"{sr['unreported_others']['tmag_range'][0]:.1f}$--${sr['unreported_others']['tmag_range'][1]:.1f}",
+        "SRCH_NEWCAND": f"{sr['n_pass_unreported']}", "SRCH_NOCEN": words_[pu["n_no_usable_centroid"]],
+        "SRCH_OTHERS_RP": f"{pu['radius_rearth_range'][0]:.0f}--{pu['radius_rearth_range'][1]:.0f}",
+        "SRCH_OTHERS_T": f"{pu['tmag_range'][0]:.1f}$--${pu['tmag_range'][1]:.1f}",
+        "SRCH_NSEARCHED": f"{sr['n_unreported_searched_for_more_transits']}",
+        "SRCH_NFFI": words_[sr["n_of_them_with_own_photometry_s99_108"]],
     })
+    # the search counts are in the data record from version 5 on; version 4 holds none of them
+    rep["DATA_SEARCH_CLAUSE"] = (" and is not part of the record" if DATA_VERSION == "4.0" else
+                                 "\\rev{; of its products, the record holds the counts quoted in that section and the "
+                                 "tables of TOI dispositions from which they are derived}")
     tex = open(TPL).read()
     for key, val in rep.items():
         tex = tex.replace(f"@@{key}@@", val)

@@ -66,7 +66,7 @@ def main():
     adir.mkdir(exist_ok=True)
     if "--revision" in sys.argv:
         n = int(sys.argv[sys.argv.index("--revision") + 1])
-        assert "\\newcommand{\\rev}[1]{\\textbf{#1}}" in tex, "the revision build marks changes in bold"
+        assert "\\newcommand{\\rev}[1]{{\\bfseries\\boldmath #1}}" in tex, "the revision build marks changes in bold"
         rdir = jdir / f"revision{n}"
         rdir.mkdir(exist_ok=True)
         with tempfile.TemporaryDirectory() as t:

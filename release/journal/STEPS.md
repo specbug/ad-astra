@@ -74,3 +74,20 @@ Data editor (paraphrased):
    next to the citation in the manuscript.
 2. Turn the MAST DOIs of the data-availability statement into reference entries.
 3. Cite all three Astropy papers.
+
+Status on 2026 December 14: a full draft of the revision is built (`release/journal/revision1/`, changes in bold) and
+has been through one independent check of its new numbers and wording. The draft response to the reviewer quotes the
+report and is kept outside this repository. Open before resubmission:
+
+- Decide whether the data record gets a version 5 (revised code, `search_summary.json`, `toi_dispositions.csv`, the
+  revised manuscript) and cite its DOI: set `DATA_VERSION` and `DATA_DOI` in `pipeline/paper_numbers.py`. With version 4
+  the Data Availability section keeps "is not part of the record" for the search.
+- Decide whether to make the data editor's two changes to the pre-registration record now or after the 2027 transits.
+- Check Gaia DR3 `vbroad` for source 5828441289812582400; the Gaia archive was unavailable on December 14. The
+  Rossiter–McLaughlin paragraph says "We have no measurement of that velocity".
+- Add the line numbers of the final build to the response, then rebuild with
+  `python pipeline/search_summary.py && python pipeline/paper_numbers.py && python pipeline/build_journal.py --revision 1`
+  (bibtex must be rerun when `paper/refs.bib` changes).
+- Not changed, noted by the check: the prediction uncertainty uses the rms of the four residuals (21.8 min); the
+  unbiased scatter about a two-parameter fit is larger by sqrt(2) (30.8 min), which would raise sigma_pred at epoch 57
+  from 34 to about 39 min.
